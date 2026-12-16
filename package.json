@@ -4,7 +4,8 @@
   "description": "PriceOpt retail pricing dashboard",
   "scripts": {
     "test": "python -m unittest",
-    "build": "tsc --noEmit --target es2022 --moduleResolution bundler --module esnext --jsx react-jsx --skipLibCheck main.tsx && vite build"
+    "build": "tsc --noEmit --target es2022 --moduleResolution bundler --module esnext --jsx react-jsx --skipLibCheck main.tsx && vite build",
+    "demo": "node demo.mjs"
   },
   "keywords": [],
   "author": "",

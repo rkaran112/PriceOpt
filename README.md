@@ -1,5 +1,9 @@
 # PriceOpt | Retail pricing and demand
 
+[Live dashboard](https://priceopt-one.vercel.app/) · [Behind the project](https://priceopt-one.vercel.app/#behind-the-project) · [Price simulator](https://priceopt-one.vercel.app/#simulator)
+
+The public demo runs in the browser using the saved demand curves. Build it with `npm ci` followed by `npm run demo` and serve the web-demo directory. The Docker version uses FastAPI for the same pricing rules.
+
 A reproducible Walmart M5 replay for 200 products at CA_1. The dashboard uses a precomputed snapshot and reruns the constrained decision rule when you change cost, stock or objective. No live store changes occur.
 
 ![PriceOpt dashboard](reports/overview.png)
@@ -103,5 +107,6 @@ The output in data/processed/daily.parquet contains one row per item per date, w
 Volume ranking favors food. Evaluate forecast errors separately by category before drawing store-wide conclusions. Hobbies have the highest zero-sales share, so avoid percentage errors that divide by individual daily sales.
 
 [Monthly totals](reports/monthly.csv) cover training only. January 2011 and October 2014 are partial months. Compare units per priced item-day when coverage varies.
+
 
 

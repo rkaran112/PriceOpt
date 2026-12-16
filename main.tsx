@@ -17,7 +17,28 @@ import "./style.css";
 const money = (v: number) =>
   v.toLocaleString("en-US", { style: "currency", currency: "USD" });
 const num = (v: number) => v.toFixed(2);
-const pages = ["Overview", "Products", "Simulator", "Forecast", "Performance"];
+const pages = ["Overview", "Products", "Simulator", "Forecast", "Performance", "Behind the project"];
+const routes = ["overview","products","simulator","forecast","performance","behind-the-project"];
+const currentPage = () => Math.max(0, routes.indexOf(location.hash.slice(1)));
+const demo = (import.meta as any).env.VITE_STATIC === "true";
+
+// Mirror pricing.choose for static hosting. Each point is a precomputed model prediction.
+function simulate(p: any, cost: number, stock: number, goal: string) {
+  if (cost < 0 || cost > 10000 || !Number.isInteger(stock) || stock < 0 || stock > 100000)
+    return { reason: "Check input limits" };
+  const value = ([price, units]: number[]) =>
+    (price - (goal === "profit" ? cost : 0)) * Math.min(stock, units);
+  const base = p.curve.find(([price]) => price === p.current);
+  const valid = p.curve.filter(([price]) => price * .85 >= cost);
+  const hold = (reason: string) => ({price: p.current, reason});
+  if (p.changes < 3) return hold("Sparse price history");
+  if (p.curve.length === 1) return hold("Outside training range");
+  if (!valid.length) return hold("Review margin");
+  const best = valid.reduce((a,b) => value(b) > value(a) ? b : a);
+  return value(best) > Math.max(0, value(base) * 1.02)
+    ? {price: best[0], reason: "Higher projected " + goal}
+    : hold("Below 2% gain");
+}
 const colors = ["#087866", "#d46b32", "#615caa"];
 function Chart({ rows, keys, x = "date", marker = null, band = false }: any) {
   return (
@@ -85,6 +106,10 @@ function Simulator({ p }: any) {
   const [idx, I] = useState(p.curve.findIndex((r) => r[0] === p.current)),
     [result, R] = useState<any>(null);
   useEffect(() => {
+    if (demo) {
+      R(simulate(p, cost, stock, goal));
+      return;
+    }
     let active = true;
     R(null);
     fetch(
@@ -196,7 +221,7 @@ function App({ data: d }: any) {
   const all = d.products.sort(
     (a, b) => b.projected - b.revenue - (a.projected - a.revenue),
   );
-  const [page, P] = useState(0),
+  const [page, P] = useState(currentPage),
     [p, A] = useState(all[0]),
     [query, Q] = useState(""),
     [cat, C] = useState("All"),
@@ -208,7 +233,13 @@ function App({ data: d }: any) {
         (cat === "All" || a.category === cat) &&
         a.item.toLowerCase().includes(query.toLowerCase()),
     );
+  useEffect(() => {
+    const change = () => { P(currentPage()); window.scrollTo(0,0); };
+    window.addEventListener("hashchange", change);
+    return () => window.removeEventListener("hashchange", change);
+  }, []);
   const nav = (i: number) => {
+    location.hash = routes[i];
     P(i);
     window.scrollTo(0, 0);
   };
@@ -245,6 +276,7 @@ function App({ data: d }: any) {
                 "Price simulator",
                 "Demand forecast",
                 "Model performance",
+                "Behind the project",
               ][page]
             }
           </h1>
@@ -263,7 +295,7 @@ function App({ data: d }: any) {
           )}
         </div>
         <p>
-          {page === 4
+          {page === 5 ? "R. Karan · A retail pricing case study" : page === 4
             ? "Test period · Aug 5, 2015 – May 22, 2016"
             : page === 0 || page === 3
               ? "Historical replay · Apr 25 – May 22, 2016"
@@ -503,12 +535,36 @@ function App({ data: d }: any) {
             </section>
           </>
         )}
+        {page === 5 && <article className="story">
+          <section>
+            <h2>When is a discount worth it?</h2>
+            <p>Imagine a store selling 100 units at $4 each. A 5% discount brings the price to $3.80. Selling five extra units sounds good, but the store now earns $399. It takes at least 106 sales to beat the original $400.</p>
+            <p>That question shaped PriceOpt. For each item, how many more units might sell at a different price, and would the change be worth making?</p>
+            <button onClick={()=>nav(2)}>Try a price change →</button>
+          </section>
+          <section>
+            <h2>Why start with one store?</h2>
+            <p>Walmart’s M5 data pairs daily sales with weekly prices. I focused on 200 high-volume products at CA_1 to compare prices within one store. Only early sales informed the selection. Food accounts for 161 items, so the results say more about groceries than the entire store.</p>
+            <h2>What improved the forecast?</h2>
+            <p>The first benchmark repeated sales from four weeks earlier. It missed patterns like a consistently busy Saturday interrupted by one unusually quiet weekend. Averaging earlier Saturdays, adding yearly patterns and tracking zero-sales days gave the model more context.</p>
+            <p>I compared five training settings on validation data. The selected model reduced test WAPE from 60.88% to {num(m.scores[5].wape)}%. WAPE divides total absolute error by total units sold. The model still underestimates demand by {num(-m.scores[5].bias)} units per item per day on average.</p>
+            <button onClick={()=>nav(4)}>Compare the models →</button>
+          </section>
+          <section>
+            <h2>Why keep a price unchanged?</h2>
+            <p>A model can suggest a price even with little evidence. PriceOpt holds the current price when there are fewer than three historical changes. It considers prices within 10% of the current price and within training bounds, then checks margin and projected gain. Costs and inventory are editable assumptions.</p>
+            <h2>What would prove the idea works?</h2>
+            <p>The model projects {money(t.optimized)} under the suggested prices versus {money(t.historical)} at historical prices. Actual revenue was {money(d.daily.reduce((s,r)=>s+r.actual,0))}. Both estimates came in low. The store never tried the proposed prices in this replay, so we cannot claim a revenue increase.</p>
+            <p>My next test would randomly assign comparable stores to current or suggested prices, then compare gross profit and stockouts over the same weeks.</p>
+            <a href="https://github.com/rkaran112/PriceOpt">Explore the code and results on GitHub ↗</a>
+          </section>
+        </article>}
       </main>
     </>
   );
 }
 const root = createRoot(document.getElementById("root")!);
-fetch("/api/dashboard")
+fetch(demo ? "/dashboard.json" : "/api/dashboard")
   .then((r) => r.json())
   .then((data) => root.render(<App data={data} />))
   .catch(() => root.render("Store data unavailable. Reload to retry."));
