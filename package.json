@@ -1,0 +1,22 @@
+{
+  "name": "priceopt",
+  "version": "1.0.0",
+  "description": "PriceOpt retail pricing dashboard",
+  "scripts": {
+    "test": "python -m unittest",
+    "build": "tsc --noEmit --target es2022 --moduleResolution bundler --module esnext --jsx react-jsx --skipLibCheck main.tsx && vite build"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "lucide-react": "^1.93.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "recharts": "^3.11.3",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8"
+  }
+}
