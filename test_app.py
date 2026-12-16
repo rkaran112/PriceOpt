@@ -5,6 +5,14 @@ from pricing import choose
 
 
 class PricingTests(unittest.TestCase):
+    def test_forecast_selection(self):
+        report = data["metrics"]
+        scores = {(s["model"],s["split"]):s for s in report["scores"]}
+        best = min(t["wape"] for t in report["validation_trials"].values())
+        self.assertAlmostEqual(scores["LightGBM","validation"]["wape"], best)
+        self.assertEqual(report["rows"][-1], 200*292)
+        self.assertLess(scores["LightGBM","test"]["wape"],60.88495646)
+
     def test_guards(self):
         curve = [[1,10],[1.1,10]]
         for changes, cost, stock in [(2,.6,100),(4,1,100),(4,.6,0)]:

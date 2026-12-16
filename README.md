@@ -2,6 +2,8 @@
 
 A reproducible Walmart M5 replay for 200 products at CA_1. The dashboard uses a precomputed snapshot and reruns the constrained decision rule when you change cost, stock or objective. No live store changes occur.
 
+![PriceOpt dashboard](reports/overview.png)
+
 ## Launch
 
 With Docker Desktop running, use `docker compose up --build -d` and visit [PriceOpt](http://localhost:8026). The image includes the dashboard snapshot, so no training or CSV download is required. Stop with `docker compose down`.
@@ -23,19 +25,24 @@ Use one launch method at a time. [API documentation](http://localhost:8026/docs)
 |---|---:|---:|---:|
 | 28-day seasonal | 73.47% | 4.13 | 7.47 |
 | Linear regression | 63.09% | 3.55 | 5.90 |
-| LightGBM | 60.88% | 3.42 | 5.78 |
+| Original LightGBM | 60.88% | 3.42 | 5.78 |
+| Updated LightGBM | 57.93% | 3.26 | 5.81 |
 
-LightGBM reduced WAPE by 12.59 percentage points against seasonal. Errors remain large, especially for low-volume items. Validation residuals grouped by forecast volume give 90.75% test coverage for nominal 90% intervals. Coverage applies to historical prices only.
+On the same 58,400 test product-days, WAPE fell by 2.95 percentage points versus the original model and 15.54 points versus seasonal. WAPE is total absolute error divided by total actual units. Daily bias moved from +0.09 to −0.61 units per item and RMSE rose slightly. This model favors absolute error over large-spike accuracy. The historical test period was previously inspected, so a fresh period would be needed for independent confirmation.
+
+The training script compares squared error, Huber and three Fair loss scales on validation WAPE. Fair loss with scale 4 won at 58.96% versus the original 62.07%. New features include historical same-weekday sales, prior-year sales, zero-sales frequency, median demand, department and holiday effects. All demand windows end at least 28 days before the forecast date. The price constraint remains monotone.
+
+Errors remain large, especially for low-volume items. Validation residuals grouped by forecast volume give 89.73% test coverage for nominal 90% intervals. Coverage applies to historical prices only.
 
 Observed revenue for the 28 days was $68,764.92. Both projections fell below actual revenue. The baseline underestimated sales, so comparing the optimized forecast to recorded revenue cannot establish an effect.
 
-Test WAPE was 56.04% for foods, 86.18% for hobbies and 52.92% for household. On the final day, 89 items received changes. Of the 200 items, 84 had fewer than three training price changes and 36 had only one supported price. These groups overlap.
+Test WAPE was 53.40% for foods, 81.39% for hobbies and 52.45% for household. On the final day, 87 items received changes. Of the 200 items, 84 had fewer than three training price changes and 36 had only one supported price. These groups overlap.
 
-During April 25 – May 22, 2016 the model estimated $62,561 at historical prices and $67,928 under the optimizer (+8.58%). The same model chooses and scores alternatives, which can overstate gains. No counterfactual sales were observed. A controlled pricing experiment would be needed before claiming business impact.
+During April 25 – May 22, 2016 the model estimated $57,542 at historical prices and $61,874 under the optimizer (+7.53%). The same model chooses and scores alternatives, which can overstate gains. No counterfactual sales were observed. A controlled pricing experiment would be needed before claiming business impact.
 
 ## Rebuild and test
 
-After the data preparation below and npm build, run in order.
+After the data preparation below and npm run build, run in order.
 
 ```powershell
 python train.py
